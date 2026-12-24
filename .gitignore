@@ -1,0 +1,9 @@
+.env
+build/
+out/
+*.class
+*.jar
+.DS_Store
+Thumbs.db
+.idea/
+*.iml

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thread Dump Doctor | JVM Deadlock &amp; Lock Contention Workbench</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#workbench">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-title">Thread Dump Doctor</span>
+      </a>
+      <nav class="topnav" aria-label="Primary navigation">
+        <a href="#workbench">Workbench</a>
+        <a href="#diagnostics">Diagnostics</a>
+        <a href="#exports">Exports</a>
+      </nav>
+      <div class="topbar-actions">
+        <button id="motionToggle" class="ghost-btn" type="button" aria-pressed="false">Motion: On</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="studio">
+    <section id="workbench" class="hero-grid">
+      <div class="hero-copy">
+        <h1>Diagnose JVM deadlocks, lock storms, and pool stalls in seconds.</h1>
+        <p class="hero-sub">Drop your own <code>jstack</code>, <code>jcmd Thread.print</code>, or <code>kill -3</code> dump file directly into memory. Zero external dependencies, zero storage retention, instant Markdown RCA and JSON telemetry exports.</p>
+      </div>
+      <div class="hero-meta">
+        <div class="meta-row">
+          <span class="meta-label">Runtime</span>
+          <span class="meta-val" id="runtimeMeta">Java 17 HTTP Engine</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Privacy</span>
+          <span class="meta-val">Stateless RAM Analysis (max 10 MB)</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Formats</span>
+          <span class="meta-val">.txt, .tdump, .log, .out</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="workspace-grid">
+      <aside class="input-panel" aria-label="Thread dump input">
+        <div class="panel-header">
+          <h2>1. Load Your Thread Dump</h2>
+          <button id="clearBtn" class="text-btn" type="button">Clear</button>
+        </div>
+
+        <label id="dropzone" class="dropzone" for="fileInput">
+          <input id="fileInput" type="file" accept=".txt,.tdump,.log,.out,.dump" hidden>
+          <span class="dropzone-title">Drop a local jstack / jcmd dump file here</span>
+          <span class="dropzone-hint">or click to browse (.txt, .tdump, .log, .out up to 10 MB)</span>
+          <span id="fileNameDisplay" class="file-indicator">No file selected</span>
+        </label>
+
+        <div class="preset-bar">
+          <span class="preset-label">Quick sample presets</span>
+          <div id="presetButtons" class="preset-list"></div>
+        </div>
+
+        <div class="editor-wrap">
+          <div class="editor-bar">
+            <label for="dumpInput">Raw JVM Thread Dump</label>
+            <span id="lineCount" class="mono-muted">0 lines</span>
+          </div>
+          <textarea id="dumpInput" spellcheck="false" placeholder="Paste output from jstack &lt;pid&gt; or jcmd &lt;pid&gt; Thread.print here..."></textarea>
+        </div>
+
+        <div class="action-row">
+          <button id="analyzeBtn" class="primary-btn" type="button">Analyze Thread Dump</button>
+          <span id="statusMsg" class="status-text" role="status" aria-live="polite"></span>
+        </div>
+      </aside>
+
+      <section id="diagnostics" class="results-panel" aria-label="Diagnostic results">
+        <div class="panel-header">
+          <div>
+            <h2>2. Diagnostic Report</h2>
+            <p id="sourceSubtitle" class="panel-sub">Upload a file or select a preset to run wait-for graph analysis.</p>
+          </div>
+          <div id="exports" class="export-actions">
+            <button id="copyMdBtn" class="ghost-btn" type="button" disabled>Copy RCA .md</button>
+            <button id="downloadMdBtn" class="ghost-btn" type="button" disabled>Download .md</button>
+            <button id="downloadJsonBtn" class="ghost-btn" type="button" disabled>Download .json</button>
+          </div>
+        </div>
+
+        <div class="kpi-strip">
+          <div class="kpi-card">
+            <span class="kpi-label">Health Score</span>
+            <span id="kpiScore" class="kpi-value">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Verdict</span>
+            <span id="kpiVerdict" class="kpi-value kpi-verdict">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Total Threads</span>
+            <span id="kpiThreads" class="kpi-value">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Deadlocks</span>
+            <span id="kpiDeadlocks" class="kpi-value">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Blocked</span>
+            <span id="kpiBlocked" class="kpi-value">--</span>
+          </div>
+        </div>
+
+        <div class="state-bar-card">
+          <div class="state-bar-head">
+            <span class="state-bar-title">Thread State Distribution</span>
+            <div id="stateLegend" class="state-legend"></div>
+          </div>
+          <div id="stateTrack" class="state-track" aria-label="Thread state proportions"></div>
+        </div>
+
+        <div class="tab-bar" role="tablist" aria-label="Diagnostic views">
+          <button class="tab-btn active" role="tab" aria-selected="true" data-tab="findings" type="button">Findings</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="locks" type="button">Lock Hotspots</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="pools" type="button">Thread Pools</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="clusters" type="button">Stack Clusters</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="markdown" type="button">RCA Brief</button>
+        </div>
+
+        <div id="tabContent" class="tab-content">
+          <div class="empty-state">
+            <p>Ready for analysis. Drop a local thread dump file on the left or choose a sample scenario to inspect deadlock cycles, lock contention hotspots, and thread pool saturation.</p>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>Thread Dump Doctor</span>
+      <span>Zero-dependency Java 17 stdlib server + Vanilla ES Modules</span>
+    </div>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
